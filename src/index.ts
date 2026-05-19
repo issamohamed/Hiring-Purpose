@@ -1842,7 +1842,7 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/") {
-      return new Response("alive", { status: 200 });
+      return Response.redirect(new URL("/dashboard", request.url).toString(), 302);
     }
 
     if (request.method === "GET" && url.pathname === "/dashboard") {

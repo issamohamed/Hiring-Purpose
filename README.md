@@ -8,7 +8,7 @@ Describe your background once. The system discovers relevant companies, pulls li
 
 ---
 
-## What makes this agentic
+## It's agentic!
 
 This isn't a wrapper around a job board API. It's a multi-step reasoning pipeline that runs autonomously on a schedule and on demand:
 

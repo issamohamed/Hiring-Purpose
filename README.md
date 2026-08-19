@@ -96,7 +96,7 @@ Cron trigger (0 9 * * *)                                       │
                   │     └── Wikipedia REST  (company summary, free, no key)
                   │
                   └── analyzeCompany
-                        └── Groq llama-3.3-70b-versatile
+                        └── Groq openai/gpt-oss-120b
                                 └── KV: company:{slug}  (7-day TTL)
 
                   After all companies complete:
@@ -108,7 +108,7 @@ POST /export
     └── reads all company:{slug} from KV → builds role cheatsheet email → Resend
 
 POST /compare
-    └── Groq llama-3.3-70b-versatile → { winner, insight } → glass modal
+    └── Groq openai/gpt-oss-120b → { winner, insight } → glass modal
 
 GET /manifesto
     └── Author's Note page (inverted canvas backdrop, full essay)
@@ -152,7 +152,7 @@ GET /dashboard
 | Job boards | Greenhouse API, Lever API, Ashby API |
 | News | GNews REST API |
 | Company context | Wikipedia REST API (free, no key) |
-| LLM | Groq — llama-3.3-70b-versatile |
+| LLM | Groq — openai/gpt-oss-120b |
 | Email | Resend API |
 | Language | TypeScript (strict mode) |
 

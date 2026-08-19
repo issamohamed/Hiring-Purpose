@@ -1,7 +1,7 @@
 # hire-purpose — environment variable reference
 #
 # GNEWS_API_KEY   — from gnews.io — free tier, used for recent company news in signalFetcher
-# GROQ_API_KEY    — from console.groq.com — powers profile extraction and company scoring (llama-3.3-70b-versatile)
+# GROQ_API_KEY    — from console.groq.com — powers profile extraction and company scoring (model set in src/groq.ts)
 # RESEND_API_KEY  — from resend.com — sends the daily email digest after the cron run completes
 # ALERT_EMAIL     — your email address — recipient of the daily digest
 # DASHBOARD_URL   — your deployed worker URL (e.g. https://hire-purpose.<subdomain>.workers.dev)

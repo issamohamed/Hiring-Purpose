@@ -1,5 +1,6 @@
 import type { JobPosting } from "./jobFetcher";
 import type { NewsArticle, WikiSummary } from "./signalFetcher";
+import { groqJSON } from "./groq";
 
 export interface CompanyInput {
   name: string;
@@ -50,10 +51,6 @@ function scoreRole(title: string, keywords: string[]): number {
   return keywords.filter((k) => lower.includes(k)).length;
 }
 
-interface GroqResponse {
-  choices: { message: { content: string } }[];
-}
-
 export async function analyzeCompany(
   input: CompanyInput,
   apiKey: string
@@ -77,44 +74,16 @@ export async function analyzeCompany(
 
   console.log(`[analyzeCompany] ${input.name} — ${payload.open_roles.length} roles, ${payload.recent_news.length} news, wiki: ${input.wiki?.description ?? "none"}`);
 
-  let res: Response;
-  try {
-    res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+  return groqJSON<CompanyAnalysis>({
+    apiKey,
+    label: `analyzeCompany:${input.name}`,
+    maxCompletionTokens: 2048,
+    messages: [
+      { role: "system", content: buildSystemPrompt(input.profileLines) },
+      {
+        role: "user",
+        content: `Analyze this company and return strict JSON only:\n${JSON.stringify(payload, null, 2)}`,
       },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        max_tokens: 300,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: buildSystemPrompt(input.profileLines) },
-          {
-            role: "user",
-            content: `Analyze this company and return strict JSON only:\n${JSON.stringify(payload, null, 2)}`,
-          },
-        ],
-      }),
-    });
-  } catch (err) {
-    console.error(`[analyzeCompany] ${input.name} fetch threw:`, err);
-    return null;
-  }
-
-  if (!res.ok) {
-    const body = await res.text();
-    console.error(`[analyzeCompany] ${input.name} non-200 from Groq:`, res.status, body);
-    return null;
-  }
-
-  try {
-    const envelope = (await res.json()) as GroqResponse;
-    const text = envelope.choices[0]?.message.content ?? "";
-    return JSON.parse(text) as CompanyAnalysis;
-  } catch (err) {
-    console.error(`[analyzeCompany] ${input.name} JSON parse failed:`, err);
-    return null;
-  }
+    ],
+  });
 }

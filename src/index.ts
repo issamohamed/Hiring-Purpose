@@ -3,6 +3,7 @@ import type { JobPosting } from "./jobFetcher";
 import { fetchCompanySignals } from "./signalFetcher";
 import { analyzeCompany, deriveRoleKeywords } from "./analyzeCompany";
 import type { CompanyAnalysis } from "./analyzeCompany";
+import { groqJSON } from "./groq";
 
 export interface Env {
   JOB_SIGNALS: KVNamespace;
@@ -102,30 +103,17 @@ Healthcare / services: Included Health→"includedhealth", Ro→"ro", Nuna→"nu
 Return strict JSON only: { "companies": [{ "name": string, "slug": string }] }
 Return exactly ${count} companies.`;
 
-  let res: Response;
-  try {
-    res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        max_tokens: 600,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: `Candidate profile:\n${profileLines.join("\n")}` },
-        ],
-      }),
-    });
-  } catch { return []; }
+  const parsed = await groqJSON<{ companies?: Company[] }>({
+    apiKey,
+    label: "suggestCompanies",
+    maxCompletionTokens: 2048,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: `Candidate profile:\n${profileLines.join("\n")}` },
+    ],
+  });
 
-  if (!res.ok) return [];
-
-  try {
-    const envelope = (await res.json()) as { choices: { message: { content: string } }[] };
-    const parsed = JSON.parse(envelope.choices[0]?.message.content ?? "{}") as { companies?: Company[] };
-    return parsed.companies ?? [];
-  } catch { return []; }
+  return parsed?.companies ?? [];
 }
 
 async function validateSlugs(companies: Company[]): Promise<Company[]> {
@@ -217,31 +205,15 @@ Schema: { "keywords": string[], "stack": string[], "roles": string[], "summary":
 - roles: job titles or role types the candidate is targeting or qualified for
 - summary: one sentence under 30 words describing the candidate`;
 
-  let res: Response;
-  try {
-    res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        max_tokens: 512,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: bio },
-        ],
-      }),
-    });
-  } catch {
-    return null;
-  }
-  if (!res.ok) return null;
-  try {
-    const envelope = (await res.json()) as { choices: { message: { content: string } }[] };
-    return JSON.parse(envelope.choices[0]?.message.content ?? "") as ExtractedProfile;
-  } catch {
-    return null;
-  }
+  return groqJSON<ExtractedProfile>({
+    apiKey,
+    label: "extractProfile",
+    maxCompletionTokens: 2048,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: bio },
+    ],
+  });
 }
 
 // --- Cron: process one company ---
@@ -2049,24 +2021,14 @@ Reasoning: ${companyB.analysis?.reasoning ?? "none"}
 Return strict JSON only. Schema: { "winner": "<slug of better choice>", "insight": "<1-2 sentences max explaining why>" }
 Winner must be exactly one of: "${slugs[0]}" or "${slugs[1]}".`;
 
-      let groqRes: Response;
-      try {
-        groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: "openai/gpt-oss-120b",
-            max_tokens: 256,
-            response_format: { type: "json_object" },
-            messages: [{ role: "user", content: prompt }],
-          }),
-        });
-      } catch { return new Response("Groq request failed", { status: 502 }); }
+      const comparison = await groqJSON<{ winner: string; insight: string }>({
+        apiKey: env.GROQ_API_KEY,
+        label: "compare",
+        maxCompletionTokens: 1024,
+        messages: [{ role: "user", content: prompt }],
+      });
 
-      if (!groqRes.ok) return new Response("Groq returned non-200", { status: 502 });
-
-      const envelope = (await groqRes.json()) as { choices: { message: { content: string } }[] };
-      const comparison = JSON.parse(envelope.choices[0]?.message.content ?? "{}") as { winner: string; insight: string };
+      if (!comparison) return new Response("Comparison failed", { status: 502 });
 
       return new Response(
         JSON.stringify({ ...comparison, company_a: { ...companyA, slug: slugs[0] }, company_b: { ...companyB, slug: slugs[1] } }),

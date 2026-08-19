@@ -86,7 +86,7 @@ export async function analyzeCompany(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "llama-3.1-8b-instant",
+        model: "openai/gpt-oss-120b",
         max_tokens: 300,
         response_format: { type: "json_object" },
         messages: [

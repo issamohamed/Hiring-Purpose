@@ -108,7 +108,7 @@ Return exactly ${count} companies.`;
       method: "POST",
       headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         max_tokens: 600,
         response_format: { type: "json_object" },
         messages: [
@@ -2055,7 +2055,7 @@ Winner must be exactly one of: "${slugs[0]}" or "${slugs[1]}".`;
           method: "POST",
           headers: { "Authorization": `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            model: "openai/gpt-oss-120b",
             max_tokens: 256,
             response_format: { type: "json_object" },
             messages: [{ role: "user", content: prompt }],
